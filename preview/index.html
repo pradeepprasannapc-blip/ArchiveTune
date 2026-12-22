@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenCalc - RPS Porting Studio</title>
+    <style>
+        :root {
+            --bg-obsidian: #0e0e10;
+            --bg-card: #161619;
+            --border-color: #27272a;
+            --text-main: #f4f4f5;
+            --text-muted: #a1a1aa;
+            --accent-green: #34d399;
+            --accent-blue: #60a5fa;
+            --accent-blue-hover: #3b82f6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-obsidian);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .phone-frame {
+            width: 100%;
+            max-width: 380px;
+            height: 100vh;
+            max-height: 750px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 36px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        @media (min-width: 480px) {
+            .phone-frame {
+                margin: 20px;
+            }
+        }
+
+        /* Header */
+        .header {
+            padding: 20px;
+            background: var(--bg-obsidian);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-badge {
+            background: rgba(52, 211, 153, 0.1);
+            color: var(--accent-green);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+            border: 1px solid rgba(52, 211, 153, 0.2);
+        }
+
+        /* Content Area */
+        .content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .calc-screen {
+            background: var(--bg-obsidian);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: right;
+            margin-bottom: 10px;
+        }
+
+        .calc-prev {
+            font-size: 13px;
+            color: var(--text-muted);
+            min-height: 18px;
+            word-break: break-all;
+        }
+
+        .calc-current {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-top: 5px;
+            word-break: break-all;
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .btn {
+            background: #27272a;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 16px 0;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+
+        .btn:hover {
+            background: #3f3f46;
+            border-color: #52525b;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn.operator {
+            background: rgba(96, 165, 250, 0.1);
+            color: var(--accent-blue);
+            border-color: rgba(96, 165, 250, 0.2);
+        }
+
+        .btn.operator:hover {
+            background: rgba(96, 165, 250, 0.2);
+        }
+
+        .btn.equals {
+            background: var(--accent-blue);
+            color: #ffffff;
+            border: none;
+        }
+
+        .btn.equals:hover {
+            background: var(--accent-blue-hover);
+        }
+
+        .btn.clear {
+            background: rgba(239, 68, 68, 0.1);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        /* Footer Nav Links */
+        .footer-links {
+            padding: 16px 20px;
+            background: var(--bg-obsidian);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+        }
+
+        .link-btn {
+            flex: 1;
+            padding: 10px;
+            background: #27272a;
+            color: var(--text-main);
+            text-align: center;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            border: 1px solid var(--border-color);
+            transition: background 0.2s;
+        }
+
+        .link-btn:hover {
+            background: #3f3f46;
+        }
+
+        /* Toast Notification */
+        #toast {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #27272a;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            border: 1px solid var(--border-color);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="phone-frame">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="14" x2="16" y2="18"></line><path d="M8 10h8"></path><path d="M8 14h4"></path><path d="M8 18h2"></path></svg>
+                OpenCalc
+            </div>
+            <div class="status-badge">RPS Ready</div>
+        </div>
+
+        <!-- Content (Calculator) -->
+        <div class="content">
+            <div class="calc-screen">
+                <div class="calc-prev" id="prev-operand"></div>
+                <div class="calc-current" id="current-operand">0</div>
+            </div>
+
+            <div class="keypad">
+                <button class="btn clear" onclick="clearAll()">C</button>
+                <button class="btn operator" onclick="appendOperator('(')">(</button>
+                <button class="btn operator" onclick="appendOperator(')')">)</button>
+                <button class="btn operator" onclick="appendOperator('/')">÷</button>
+
+                <button class="btn" onclick="appendNumber('7')">7</button>
+                <button class="btn" onclick="appendNumber('8')">8</button>
+                <button class="btn" onclick="appendNumber('9')">9</button>
+                <button class="btn operator" onclick="appendOperator('*')">×</button>
+
+                <button class="btn" onclick="appendNumber('4')">4</button>
+                <button class="btn" onclick="appendNumber('5')">5</button>
+                <button class="btn" onclick="appendNumber('6')">6</button>
+                <button class="btn operator" onclick="appendOperator('-')">-</button>
+
+                <button class="btn" onclick="appendNumber('1')">1</button>
+                <button class="btn" onclick="appendNumber('2')">2</button>
+                <button class="btn" onclick="appendNumber('3')">3</button>
+                <button class="btn operator" onclick="appendOperator('+')">+</button>
+
+                <button class="btn" onclick="appendNumber('0')" style="grid-column: span 2;">0</button>
+                <button class="btn" onclick="appendDecimal()">.</button>
+                <button class="btn equals" onclick="compute()">=</button>
+            </div>
+        </div>
+
+        <!-- Footer Links -->
+        <div class="footer-links">
+            <a href="https://github.com/clementwzk/OpenCalc" target="_blank" class="link-btn">GitHub Source</a>
+            <a href="https://github.com/features/actions" target="_blank" class="link-btn" onclick="showToast('Opening CI Status...')">CI Actions</a>
+        </div>
+
+        <!-- Toast -->
+        <div id="toast">Action completed</div>
+    </div>
+
+    <script>
+        let currentOperandElem = document.getElementById('current-operand');
+        let prevOperandElem = document.getElementById('prev-operand');
+        let currentInput = '0';
+        let previousInput = '';
+        let operation = null;
+        let resetScreen = false;
+
+        function updateDisplay() {
+            currentOperandElem.innerText = currentInput;
+            if (operation != null) {
+                prevOperandElem.innerText = `${previousInput} ${operation}`;
+            } else {
+                prevOperandElem.innerText = '';
+            }
+        }
+
+        function appendNumber(number) {
+            if (currentInput === '0' || resetScreen) {
+                currentInput = number;
+                resetScreen = false;
+            } else {
+                currentInput += number;
+            }
+            updateDisplay();
+        }
+
+        function appendDecimal() {
+            if (resetScreen) {
+                currentInput = '0.';
+                resetScreen = false;
+                updateDisplay();
+                return;
+            }
+            if (!currentInput.includes('.')) {
+                currentInput += '.';
+            }
+            updateDisplay();
+        }
+
+        function appendOperator(op) {
+            if (operation !== null) compute();
+            previousInput = currentInput;
+            operation = op;
+            resetScreen = true;
+            updateDisplay();
+        }
+
+        function compute() {
+            let computation;
+            const prev = parseFloat(previousInput);
+            const current = parseFloat(currentInput);
+            if (isNaN(prev) || isNaN(current)) return;
+
+            switch (operation) {
+                case '+':
+                    computation = prev + current;
+                    break;
+                case '-':
+                    computation = prev - current;
+                    break;
+                case '*':
+                    computation = prev * current;
+                    break;
+                case '/':
+                    computation = current === 0 ? 'Error' : prev / current;
+                    break;
+                default:
+                    return;
+            }
+
+            currentInput = computation.toString();
+            operation = null;
+            previousInput = '';
+            resetScreen = true;
+            updateDisplay();
+            showToast('Calculated successfully');
+        }
+
+        function clearAll() {
+            currentInput = '0';
+            previousInput = '';
+            operation = null;
+            updateDisplay();
+            showToast('Calculator cleared');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // Load saved state if any
+        window.addEventListener('DOMContentLoaded', () => {
+            const saved = localStorage.getItem('opencalc_last');
+            if (saved) {
+                currentInput = saved;
+                updateDisplay();
+            }
+        });
+    </script>
+</body>
+</html>
